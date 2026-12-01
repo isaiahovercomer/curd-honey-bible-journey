@@ -1,0 +1,72 @@
+import functools
+import http.server
+import pathlib
+import threading
+import unittest
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+
+class SiteTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(http.server.SimpleHTTPRequestHandler, directory=str(ROOT)))
+        threading.Thread(target=cls.server.serve_forever, daemon=True).start()
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch(executable_path='/usr/bin/google-chrome', headless=True, args=['--no-sandbox'])
+        cls.url = 'http://127.0.0.1:%d/' % cls.server.server_port
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.browser.close(); cls.pw.stop(); cls.server.shutdown(); cls.server.server_close()
+
+    def setUp(self):
+        self.page = self.browser.new_page()
+        self.page.set_default_timeout(2000)
+        self.page.add_init_script("localStorage.setItem('curdHoneyTourSeen','1')")
+
+    def tearDown(self): self.page.close()
+
+    def test_failed_index_can_retry_and_variants_match(self):
+        calls = []
+        def route(r):
+            calls.append(1)
+            if len(calls) == 1: r.fulfill(status=503, body='unavailable')
+            else: r.continue_()
+        self.page.route('**/search-index.json', route)
+        self.page.goto(self.url)
+        self.page.locator('#searchInput').fill('什麼')
+        self.page.get_by_role('button', name='重試').click()
+        self.page.locator('#textHits .thPage').first.wait_for()
+        first = self.page.locator('#textHits').inner_text()
+        self.assertNotIn('什麼', first)
+        self.page.locator('#searchInput').fill('甚麼')
+        self.page.wait_for_timeout(300)
+        self.assertEqual(self.page.locator('#textHits .thPage').count() > 0, True)
+
+    def test_page_text_and_history(self):
+        self.page.goto(self.url)
+        self.page.locator('#searchInput').fill('召會')
+        self.page.locator('#textHits .thPage').first.click()
+        self.page.locator('#flipCard .cardText').first.wait_for()
+        self.assertTrue(self.page.locator('#flipCard .cardText').first.inner_text())
+        self.page.go_back()
+        self.assertTrue(self.page.locator('#catalog').is_visible())
+        self.assertEqual(self.page.locator('#searchInput').input_value(), '召會')
+        self.page.go_forward()
+        self.assertTrue(self.page.locator('#lessonView').is_visible())
+        self.page.locator('#scrollBtn').click()
+        self.assertGreater(self.page.locator('#scrollCards .cardText').count(), 0)
+
+    def test_tour_focus_is_contained_and_restored(self):
+        self.page.goto(self.url)
+        trigger = self.page.locator('#tourBtn'); trigger.focus(); trigger.click()
+        self.assertEqual(self.page.evaluate('document.activeElement.id'), 'tourSkip')
+        self.page.locator('#tourNext').focus(); self.page.keyboard.press('Tab')
+        self.assertEqual(self.page.evaluate('document.activeElement.id'), 'tourSkip')
+        self.page.keyboard.press('Shift+Tab')
+        self.assertEqual(self.page.evaluate('document.activeElement.id'), 'tourNext')
+        self.page.locator('#tourSkip').click()
+        self.assertEqual(self.page.evaluate('document.activeElement.id'), 'tourBtn')
+
+if __name__ == '__main__': unittest.main()

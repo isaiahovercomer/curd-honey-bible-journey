@@ -128,6 +128,9 @@
   /* 真圖卡貼齊卡片，佔位卡的留白與字級不變 */
   .card.hasImg{padding:0;min-height:0;overflow:hidden}
   .cardImg{width:100%;height:auto;display:block;aspect-ratio:1/1}
+  .cardText{width:100%;box-sizing:border-box;padding:14px 20px;text-align:left;line-height:1.7}
+  .cardText summary{cursor:pointer;font-weight:bold}
+  .cardText p{margin-top:8px;color:var(--ink);font-size:15px;white-space:pre-wrap}
   /* 捲動模式：各頁上下排開，翻頁控制隱藏 */
   body.scrollMode .pager,body.scrollMode .dots{display:none}
   body.scrollMode #flipCard{display:none}
@@ -623,13 +626,16 @@ function cardHTML(v, l, p, lazy){
     var file = (p < 10 ? '0' : '') + p + '.webp';
     var lt = lessonTitle(v, l);
     var alt = VOLUMES[v] + ' 第' + l + '課' + (lt ? ' ' + lt : '') + ' 第' + p + '頁';
-    return '<img class="cardImg" src="cards/' + key + '/' + file + '" alt="' + alt + '" width="1080" height="1080" decoding="async"' + (lazy ? ' loading="lazy"' : '') + '>';
+    var text = TEXT_INDEX && TEXT_INDEX[key] && TEXT_INDEX[key][p-1];
+    return '<img class="cardImg" src="cards/' + key + '/' + file + '" alt="' + alt + '" width="1080" height="1080" decoding="async"' + (lazy ? ' loading="lazy"' : '') + '>' +
+      '<details class="cardText"><summary>第' + p + '頁文字版（OCR 辨識）</summary><p>' + escHTML(text || (TEXT_INDEX ? '本頁暫無文字。' : '文字載入中…')) + '</p></details>';
   }
   return '<div class="big">✦</div><h3>第' + p + '頁</h3>' +
     '<p>' + VOLUMES[v] + ' · 第' + l + '課<br>圖卡待置入（Canva 順序確認後換上）</p>';
 }
 function render(){
   var total = pageCount(curV, curL);
+  if (!TEXT_INDEX && CARD_COUNTS[curV + '-' + curL]) loadTextIndex().then(function(){ if (document.getElementById('lessonView').style.display === 'block') render(); }).catch(function(){ var nodes = document.querySelectorAll('.cardText p'); nodes.forEach(function(n){ n.textContent = '文字載入失敗，請重新開啟課程再試。'; }); });
   if (curP > total) curP = total;
   var key = curV + '-' + curL;
   document.getElementById('lessonVolume').textContent = VOLUMES[curV];
@@ -673,12 +679,12 @@ function setMode(m){
   document.getElementById('flipBtn').className = m === 'flip' ? 'on' : '';
   document.getElementById('scrollBtn').className = m === 'scroll' ? 'on' : '';
 }
-function openLesson(v, l, p){
+function openLesson(v, l, p, restore){
   curV = v; curL = l; curP = p || 1; setMode('flip');
   document.getElementById('catalog').style.display = 'none';
   document.getElementById('lessonView').style.display = 'block';
   render(); window.scrollTo(0, 0);
-  history.replaceState(null, '', '#v' + (v+1) + '-l' + l + (p > 1 ? '-p' + p : ''));
+  if (!restore && !tourOpen) history.pushState(null, '', '#v' + (v+1) + '-l' + l + (p > 1 ? '-p' + p : ''));
 }
 /* ===== 本週台中市召會聖經之旅進度：依週訊青少年組晨興進度，每週一課 =====
    來源：台中市召會週訊（churchintaichung.org）報告事項・青少年組。
@@ -711,13 +717,17 @@ function renderWeeklyProgress(){
 renderWeeklyProgress();
 /* 深連結：直接開課。網址帶 #v14-l2（或 #v14-l2-p3）載入時自動開啟該課該頁；
    冊課不存在或格式不符時留在目錄，不報錯。 */
-(function(){
+function restoreLocation(){
   var m = /^#v(\d+)-l(\d+)(?:-p(\d+))?$/.exec(location.hash || '');
-  if (!m) return;
-  var v = parseInt(m[1], 10) - 1, l = parseInt(m[2], 10), p = m[3] ? parseInt(m[3], 10) : 1;
-  if (v < 0 || v > 14 || l < 1 || l > 18 || p < 1) return;
-  openLesson(v, l, p);
-})();
+  if (m){
+    var v = parseInt(m[1], 10) - 1, l = parseInt(m[2], 10), p = m[3] ? parseInt(m[3], 10) : 1;
+    if (v >= 0 && v <= 14 && l >= 1 && l <= 18 && p >= 1){ openLesson(v, l, p, true); return; }
+  }
+  document.getElementById('lessonView').style.display = 'none';
+  document.getElementById('catalog').style.display = 'block';
+}
+restoreLocation();
+window.addEventListener('popstate', restoreLocation);
 document.getElementById('searchInput').addEventListener('input', function(e){
   var q = e.target.value.trim().toLowerCase();
   var vols = volumesEl.children;
@@ -744,15 +754,27 @@ document.getElementById('searchInput').addEventListener('input', function(e){
 /* ===== 圖卡內文全文搜尋：第一次搜尋時才載入 search-index.json ===== */
 /* 異體字只做一對一的簡單對照（字數不變，標記位置不會跑掉） */
 var VARIANT = {'着':'著','裡':'裏','爲':'為','衆':'眾','秘':'祕','啓':'啟','綫':'線','遍':'徧','恒':'恆','麽':'麼','麼':'麼','峯':'峰','羣':'群','於':'於','祇':'只','纔':'才','甦':'蘇','証':'證','銹':'鏽','画':'畫','台':'臺'};
-function normT(x){ var o=''; for (var i=0;i<x.length;i++){ var c=x.charAt(i); o += VARIANT[c] || c; } return o.toLowerCase(); }
+function displayText(x){ return x.replace(/什麼/g,'甚麼').replace(/借[著着]|藉着/g,'藉著'); }
+function normT(x){ x = displayText(x); var o=''; for (var i=0;i<x.length;i++){ var c=x.charAt(i); o += VARIANT[c] || c; } return o.toLowerCase(); }
 var TEXT_INDEX = null, TEXT_LOADING = null, NORM_CACHE = {};
 function loadTextIndex(){
-  if (TEXT_INDEX || TEXT_LOADING) return TEXT_LOADING;
-  TEXT_LOADING = fetch('search-index.json', {cache: 'no-cache'}).then(function(r){ return r.json(); }).then(function(d){
-    TEXT_INDEX = d.t || {};
-    for (var k in TEXT_INDEX) NORM_CACHE[k] = TEXT_INDEX[k].map(normT);
+  if (TEXT_INDEX) return Promise.resolve(TEXT_INDEX);
+  if (TEXT_LOADING) return TEXT_LOADING;
+  TEXT_LOADING = fetch('search-index.json', {cache: 'no-cache'}).then(function(r){
+    if (!r.ok) throw new Error('index HTTP ' + r.status);
+    return r.json();
+  }).then(function(d){
+    if (!d || !d.t || typeof d.t !== 'object' || Array.isArray(d.t)) throw new Error('invalid index');
+    var cache = {};
+    Object.keys(d.t).forEach(function(k){
+      if (!Array.isArray(d.t[k]) || !d.t[k].every(function(p){ return typeof p === 'string'; })) throw new Error('invalid pages');
+      cache[k] = d.t[k].map(normT);
+    });
+    TEXT_INDEX = {};
+    Object.keys(d.t).forEach(function(k){ TEXT_INDEX[k] = d.t[k].map(displayText); });
+    NORM_CACHE = cache; TEXT_LOADING = null;
     return TEXT_INDEX;
-  }).catch(function(){ TEXT_INDEX = {}; return TEXT_INDEX; });
+  }).catch(function(error){ TEXT_LOADING = null; throw error; });
   return TEXT_LOADING;
 }
 function snippet(text, i, len){
@@ -764,7 +786,7 @@ var hitLimit = 20;
 function renderTextHits(q){
   var box = document.getElementById('textHits');
   if (!q){ box.innerHTML = ''; return; }
-  if (!TEXT_INDEX){ box.innerHTML = '<div class="thHead">正在載入圖卡內文…</div>'; loadTextIndex().then(function(){ renderTextHits(currentQ()); }); return; }
+  if (!TEXT_INDEX){ box.innerHTML = '<div class="thHead">正在載入圖卡內文…</div>'; loadTextIndex().then(function(){ renderTextHits(currentQ()); }).catch(function(){ if (currentQ()) box.innerHTML = '<div class="thHead">圖卡內文載入失敗，請檢查連線。 <button type="button" id="retryIndex">重試</button></div>'; }); return; }
   var nq = normT(q), hits = [];
   VOLUMES.forEach(function(title, v){
     for (var l = 1; l <= 18; l++){
@@ -780,7 +802,7 @@ function renderTextHits(q){
   });
   var nPages = hits.reduce(function(a, h){ return a + h.pages.length; }, 0);
   var html = '<div class="thHead"><svg aria-hidden="true"><use href="#m-bee"/></svg>圖卡內文' +
-    (hits.length ? '：' + hits.length + ' 課、' + nPages + ' 頁有「' + escHTML(q) + '」<small>點一行直接翻到那一頁</small>' : '：沒有找到「' + escHTML(q) + '」<small>（還沒有圖卡的課無法搜尋內文）</small>') + '</div>';
+    (hits.length ? '：' + hits.length + ' 課、' + nPages + ' 頁有「' + escHTML(displayText(q)) + '」<small>點一行直接翻到那一頁</small>' : '：沒有找到「' + escHTML(displayText(q)) + '」<small>（還沒有圖卡的課無法搜尋內文）</small>') + '</div>';
   hits.slice(0, hitLimit).forEach(function(h){
     var lt = lessonTitle(h.v, h.l);
     html += '<div class="thLesson" style="--vacc:' + VOLUME_COLORS[h.v].a + '"><div class="thTitle">第' + h.l + '課' + (lt ? '　' + escHTML(lt) : '') +
@@ -799,11 +821,11 @@ function renderTextHits(q){
 }
 function currentQ(){ return document.getElementById('searchInput').value.trim(); }
 document.getElementById('textHits').addEventListener('click', function(e){
+  if (e.target.id === 'retryIndex'){ renderTextHits(currentQ()); return; }
   var b = e.target.closest('.thPage'); if (!b) return;
   openLesson(+b.dataset.v, +b.dataset.l, +b.dataset.p);
 });
 var thTimer = null;
-document.getElementById('searchInput').addEventListener('focus', loadTextIndex);
 document.getElementById('searchInput').addEventListener('input', function(){
   hitLimit = 20; clearTimeout(thTimer);
   thTimer = setTimeout(function(){ renderTextHits(currentQ()); }, 150);
@@ -811,7 +833,7 @@ document.getElementById('searchInput').addEventListener('input', function(){
 document.getElementById('backBtn').onclick = function(){
   document.getElementById('lessonView').style.display = 'none';
   document.getElementById('catalog').style.display = 'block';
-  history.replaceState(null, '', '#'); window.scrollTo(0, 0);
+  history.pushState(null, '', location.pathname + location.search); window.scrollTo(0, 0);
 };
 document.getElementById('prevBtn').onclick = function(){ if (curP > 1){ curP--; render(); } };
 document.getElementById('nextBtn').onclick = function(){ if (curP < pageCount(curV, curL)){ curP++; render(); } };
@@ -860,7 +882,7 @@ var TOUR_STEPS = [
   {el: function(){ return null; },
    title: '教學完成', text: '教學就到這裡。之後想再看一次，可以點頁尾的「使用教學」。'}
 ];
-var tourStep = 0, tourOpen = false, tourOpenedVolume = false;
+var tourStep = 0, tourOpen = false, tourOpenedVolume = false, tourFocus = null, tourLocation = null;
 function tourClearHi(){ var hs = document.querySelectorAll('.tourHi'); for (var i = 0; i < hs.length; i++) hs[i].classList.remove('tourHi'); }
 function tourShowStep(i){
   tourStep = i;
@@ -869,7 +891,6 @@ function tourShowStep(i){
   if (i <= 4 && document.getElementById('lessonView').style.display === 'block'){
     document.getElementById('lessonView').style.display = 'none';
     document.getElementById('catalog').style.display = 'block';
-    history.replaceState(null, '', '#');
   }
   var s = TOUR_STEPS[i];
   if (s.before) s.before();
@@ -889,11 +910,15 @@ function tourStart(rewatch){
     try { if (window.localStorage && localStorage.getItem(TOUR_KEY)) return; } catch (e) {}
     if (location.hash && location.hash !== '#') return;
   }
+  tourFocus = document.activeElement;
+  tourLocation = {lesson: document.getElementById('lessonView').style.display === 'block', v: curV, l: curL, p: curP, mode: mode};
   tourOpen = true;
+  Array.from(document.body.children).forEach(function(el){ if (el.id !== 'tourCard' && el.id !== 'tourOverlay') el.inert = true; });
   tourOpenedVolume = false;
   document.getElementById('tourOverlay').classList.add('show');
   document.getElementById('tourCard').classList.add('show');
   tourShowStep(0);
+  document.getElementById('tourSkip').focus();
 }
 function tourEnd(){
   if (!tourOpen) return;
@@ -907,9 +932,17 @@ function tourEnd(){
   document.getElementById('catalog').style.display = 'block';
   var v = document.querySelector('.volume');
   if (tourOpenedVolume && v && v.classList.contains('open')){ v.classList.remove('open'); v.querySelector('button').setAttribute('aria-expanded','false'); }
-  history.replaceState(null, '', '#');
-  window.scrollTo(0, 0);
+  if (tourLocation.lesson){ openLesson(tourLocation.v, tourLocation.l, tourLocation.p, true); setMode(tourLocation.mode); }
+  Array.from(document.body.children).forEach(function(el){ if (el.id !== 'tourCard' && el.id !== 'tourOverlay') el.inert = false; });
+  if (tourFocus && tourFocus.isConnected) tourFocus.focus();
 }
+document.getElementById('tourCard').addEventListener('keydown', function(e){
+  if (e.key !== 'Tab') return;
+  var buttons = Array.from(this.querySelectorAll('button:not(:disabled)'));
+  var first = buttons[0], last = buttons[buttons.length - 1];
+  if (e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+});
 document.getElementById('tourSkip').onclick = tourEnd;
 document.getElementById('tourPrev').onclick = function(){ if (tourStep > 0) tourShowStep(tourStep - 1); };
 document.getElementById('tourNext').onclick = function(){
