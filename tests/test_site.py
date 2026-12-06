@@ -21,11 +21,24 @@ class SiteTests(unittest.TestCase):
         cls.browser.close(); cls.pw.stop(); cls.server.shutdown(); cls.server.server_close()
 
     def setUp(self):
-        self.page = self.browser.new_page()
+        self.page = self.browser.new_page(locale="zh-TW")
         self.page.set_default_timeout(2000)
         self.page.add_init_script("localStorage.setItem('curdHoneyTourSeen','1')")
 
     def tearDown(self): self.page.close()
+
+    def test_language_detection_and_persistence(self):
+        for locale, expected in [('zh-TW', 'zh-Hant'), ('en-US', 'en'), ('ja-JP', 'en')]:
+            page = self.browser.new_page(locale=locale, viewport={'width': 390, 'height': 844})
+            page.add_init_script("localStorage.setItem('curdHoneyTourSeen','1')")
+            page.goto(self.url)
+            self.assertEqual(page.locator('html').get_attribute('lang'), expected)
+            page.locator('#langToggle').click()
+            selected = 'en' if expected == 'zh-Hant' else 'zh-Hant'
+            page.reload()
+            self.assertEqual(page.locator('html').get_attribute('lang'), selected)
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+            page.close()
 
     def test_failed_index_can_retry_and_variants_match(self):
         calls = []
