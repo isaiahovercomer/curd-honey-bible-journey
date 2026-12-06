@@ -7,9 +7,12 @@
 <link rel="icon" type="image/png" href="assets/logo.png">
 <link rel="apple-touch-icon" href="assets/logo.png">
 <meta name="description" content="聖經之旅福音選讀：十五冊，每冊十八課，每課十頁圖卡。">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@700;900&display=swap" rel="stylesheet">
+
 <style>
+  .langSwitch{display:block;margin:0 16px 0 auto;min-height:44px;min-width:70px;border:1px solid #b7791f;border-radius:8px;background:#fffdf6;color:#3a2a18;cursor:pointer;font:inherit;font-weight:700}
+  .langSwitch:focus-visible{outline:3px solid #84520c;outline-offset:2px}
+  html[lang="en"] .hero h1{font-size:clamp(34px,8vw,64px);letter-spacing:0}
+
   :root{
     --cream:#fdf8ee; --cream2:#f7ecd4; --ink:#3a2a18; --muted:#7a6550;
     --honey:#b7791f; --honey2:#d9a441; --line:#e8dcc2; --card:#fffdf6;
@@ -313,6 +316,7 @@
     </symbol>
   </defs></svg>
   <header class="hero">
+    <button id="langToggle" class="langSwitch" type="button" aria-label="Switch language">中／EN</button>
     <svg class="deco heroComb" aria-hidden="true"><use href="#m-comb" style="color:#d9a441"/></svg>
     <svg class="deco heroBee" viewBox="0 0 150 96" aria-hidden="true">
       <path d="M6 80C30 92 52 70 40 56C30 44 14 58 26 66C44 78 70 62 92 44" fill="none" stroke="#b7791f" stroke-opacity=".55" stroke-width="2.2" stroke-dasharray="2 7" stroke-linecap="round"/>
@@ -411,6 +415,17 @@
   </div>
 
 <script>
+var lang;
+try { lang = localStorage.getItem('lang'); } catch (e) {}
+if (lang !== 'zh' && lang !== 'zh-Hant' && lang !== 'en') {
+  var languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
+  lang = languages.some(function(x){ return /^zh(?:-|$)/i.test(x); }) ? 'zh' : 'en';
+}
+if (lang === 'zh-Hant') lang = 'zh';
+function tr(zh, en){ return lang === 'en' ? en : zh; }
+function lessonLabel(n){ return tr('第' + n + '課', 'Lesson ' + n); }
+function pageLabel(n){ return tr('第' + n + '頁', 'Page ' + n); }
+document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
 var VOLUMES = [
   "第一冊　蒙揀選的族類","第二冊　神聖別的子民","第三冊　據有享受美地",
   "第四冊　建立神的國度","第五冊　殿與城的恢復","第六冊　愛、生命與建造",
@@ -612,9 +627,9 @@ function markQ(text, q){
 /* 方形課按鈕內容：課號、課名（最多四行）、狀態小標 */
 function lessonButtonHTML(b, l, q){
   var t = b.dataset.title, tag = b.dataset.tag;
-  b.innerHTML = '<strong>' + markQ('第' + l + '課', q) + '</strong>' +
-    (t ? '<span class="ltitle">' + markQ(t, q) + '</span>' : '<span class="ltitle none">標題待補</span>') +
-    (tag ? '<span class="ltag">' + tag + '</span>' : '');
+  b.innerHTML = '<strong>' + markQ(lessonLabel(l), q) + '</strong>' +
+    (t ? '<span class="ltitle">' + markQ(t, q) + '</span>' : '<span class="ltitle none">' + tr('標題待補', 'Title pending') + '</span>') +
+    (tag ? '<span class="ltag">' + (tag === '頁數未完整' ? tr(tag, 'Incomplete') : tr(tag, 'Cards pending')) + '</span>' : '');
 }
 VOLUMES.forEach(function(title, vi){
   var div = document.createElement('div');
@@ -622,7 +637,7 @@ VOLUMES.forEach(function(title, vi){
   div.style.setProperty('--vacc', VOLUME_COLORS[vi].a);
   div.style.setProperty('--vlight', VOLUME_COLORS[vi].l);
   var btn = document.createElement('button');
-  btn.innerHTML = '<strong>' + title + '</strong><span>十八課 <span class="chev">▾</span></span>';
+  btn.innerHTML = '<strong>' + title + '</strong><span>' + tr('十八課', '18 lessons') + ' <span class="chev">▾</span></span>';
   btn.setAttribute('aria-expanded','false');
   var lessons = document.createElement('div');
   lessons.className = 'lessons';
@@ -636,7 +651,7 @@ VOLUMES.forEach(function(title, vi){
       b.dataset.tag = tag;
       lessonButtonHTML(b, l, '');
       if (!CARD_COUNTS[key]) b.className = 'ph';
-      b.title = '第' + l + '課' + (t ? '　' + t : '') + (tag ? '（' + tag + '）' : '');
+      b.title = lessonLabel(l) + (t ? '　' + t : '') + (tag ? ' (' + (tag === '頁數未完整' ? tr(tag, 'Incomplete') : tr(tag, 'Cards pending')) + ')' : '');
       b.dataset.search = (title + ' 第' + l + '課 ' + t).toLowerCase();
       b.onclick = function(){ openLesson(vi, l); };
       lessons.appendChild(b);
@@ -663,24 +678,24 @@ function cardHTML(v, l, p, lazy){
   if (CARD_COUNTS[key]){
     var file = (p < 10 ? '0' : '') + p + '.webp';
     var lt = lessonTitle(v, l);
-    var alt = VOLUMES[v] + ' 第' + l + '課' + (lt ? ' ' + lt : '') + ' 第' + p + '頁';
+    var alt = VOLUMES[v] + ' ' + lessonLabel(l) + (lt ? ' ' + lt : '') + ' ' + pageLabel(p);
     var text = TEXT_INDEX && TEXT_INDEX[key] && TEXT_INDEX[key][p-1];
     return '<img class="cardImg" src="cards/' + key + '/' + file + '" alt="' + alt + '" width="1080" height="1080" decoding="async"' + (lazy ? ' loading="lazy"' : '') + '>' +
-      '<details class="cardText"><summary>第' + p + '頁文字版（OCR 辨識）</summary><p>' + escHTML(text || (TEXT_INDEX ? '本頁暫無文字。' : '文字載入中…')) + '</p></details>';
+      '<details class="cardText"><summary>' + pageLabel(p) + tr('文字版（OCR 辨識）', ' text (OCR)') + '</summary><p>' + escHTML(text || (TEXT_INDEX ? tr('本頁暫無文字。', 'No text available for this page.') : tr('文字載入中…', 'Loading text…'))) + '</p></details>';
   }
-  return '<div class="big">✦</div><h3>第' + p + '頁</h3>' +
-    '<p>' + VOLUMES[v] + ' · 第' + l + '課<br>圖卡待置入（Canva 順序確認後換上）</p>';
+  return '<div class="big">✦</div><h3>' + pageLabel(p) + '</h3>' +
+    '<p>' + VOLUMES[v] + ' · ' + lessonLabel(l) + '<br>' + tr('圖卡待置入（Canva 順序確認後換上）', 'Cards pending confirmation of the Canva order.') + '</p>';
 }
 function render(){
   var total = pageCount(curV, curL);
-  if (!TEXT_INDEX && CARD_COUNTS[curV + '-' + curL]) loadTextIndex().then(function(){ if (document.getElementById('lessonView').style.display === 'block') render(); }).catch(function(){ var nodes = document.querySelectorAll('.cardText p'); nodes.forEach(function(n){ n.textContent = '文字載入失敗，請重新開啟課程再試。'; }); });
+  if (!TEXT_INDEX && CARD_COUNTS[curV + '-' + curL]) loadTextIndex().then(function(){ if (document.getElementById('lessonView').style.display === 'block') render(); }).catch(function(){ var nodes = document.querySelectorAll('.cardText p'); nodes.forEach(function(n){ n.textContent = tr('文字載入失敗，請重新開啟課程再試。', 'Could not load text. Reopen the lesson to try again.'); }); });
   if (curP > total) curP = total;
   var key = curV + '-' + curL;
   document.getElementById('lessonVolume').textContent = VOLUMES[curV];
   var lt = lessonTitle(curV, curL);
-  document.getElementById('lessonTitle').textContent = '第' + curL + '課' + (lt ? '　' + lt : '');
-  document.getElementById('lessonSub').textContent = '共' + (CN_PAGE[total] || total) + '頁' +
-    (INCOMPLETE[key] ? '（頁數未完整）' : '') + ' · 翻頁或捲動皆可閱讀';
+  document.getElementById('lessonTitle').textContent = lessonLabel(curL) + (lt ? '　' + lt : '');
+  document.getElementById('lessonSub').textContent = tr('共' + (CN_PAGE[total] || total) + '頁', total + ' pages') +
+    (INCOMPLETE[key] ? tr('（頁數未完整）', ' (incomplete)') : '') + tr(' · 翻頁或捲動皆可閱讀', ' · Read by page or scroll');
   var cl = document.getElementById('canvaLink');
   var cv = CANVA_LINKS[key];
   if (cv){
@@ -700,7 +715,7 @@ function render(){
     (function(p){
       var d = document.createElement('i');
       d.setAttribute('role', 'button'); d.setAttribute('tabindex', '0');
-      d.setAttribute('aria-label', '第' + p + '頁');
+      d.setAttribute('aria-label', pageLabel(p));
       if (p === curP) d.setAttribute('aria-current', 'page');
       d.onkeydown = function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); d.click(); } };
       if (p === curP) d.className = 'on';
@@ -754,7 +769,7 @@ function renderWeeklyProgress(){
   if (!p){ el.hidden = true; return; }
   el.hidden = false;
   var volName = VOLUMES[p.v].split('　')[0]; /* 如「第十四冊」 */
-  el.innerHTML = '本週台中市召會聖經之旅進度：<a href="#v' + (p.v + 1) + '-l' + p.l + '" onclick="openLesson(' + p.v + ',' + p.l + ');return false;" title="前往本課圖卡">' + volName + '第' + cnNum(p.l) + '課　' + escHTML(p.title) + '</a>';
+  el.innerHTML = tr('本週台中市召會聖經之旅進度：', 'This week’s Bible Journey in the church in Taichung: ') + '<a href="#v' + (p.v + 1) + '-l' + p.l + '" onclick="openLesson(' + p.v + ',' + p.l + ');return false;" title="' + tr('前往本課圖卡', 'Open this lesson') + '">' + (lang === 'en' ? 'Volume ' + (p.v + 1) + ' · ' + lessonLabel(p.l) : volName + '第' + cnNum(p.l) + '課') + '　' + escHTML(p.title === '標題待補' ? tr(p.title, 'Title pending') : p.title) + '</a>';
 }
 renderWeeklyProgress();
 /* 深連結：直接開課。網址帶 #v14-l2（或 #v14-l2-p3）載入時自動開啟該課該頁；
@@ -828,7 +843,7 @@ var hitLimit = 20;
 function renderTextHits(q){
   var box = document.getElementById('textHits');
   if (!q){ box.innerHTML = ''; return; }
-  if (!TEXT_INDEX){ box.innerHTML = '<div class="thHead">正在載入圖卡內文…</div>'; loadTextIndex().then(function(){ renderTextHits(currentQ()); }).catch(function(){ if (currentQ()) box.innerHTML = '<div class="thHead">圖卡內文載入失敗，請檢查連線。 <button type="button" id="retryIndex">重試</button></div>'; }); return; }
+  if (!TEXT_INDEX){ box.innerHTML = '<div class="thHead">' + tr('正在載入圖卡內文…', 'Loading card text…') + '</div>'; loadTextIndex().then(function(){ renderTextHits(currentQ()); }).catch(function(){ if (currentQ()) box.innerHTML = '<div class="thHead">' + tr('圖卡內文載入失敗，請檢查連線。', 'Could not load card text. Check your connection.') + ' <button type="button" id="retryIndex">' + tr('重試', 'Retry') + '</button></div>'; }); return; }
   var nq = normT(q), hits = [];
   VOLUMES.forEach(function(title, v){
     for (var l = 1; l <= 18; l++){
@@ -843,20 +858,19 @@ function renderTextHits(q){
     }
   });
   var nPages = hits.reduce(function(a, h){ return a + h.pages.length; }, 0);
-  var html = '<div class="thHead"><svg aria-hidden="true"><use href="#m-bee"/></svg>圖卡內文' +
-    (hits.length ? '：' + hits.length + ' 課、' + nPages + ' 頁有「' + escHTML(displayText(q)) + '」<small>點一行直接翻到那一頁</small>' : '：沒有找到「' + escHTML(displayText(q)) + '」<small>（還沒有圖卡的課無法搜尋內文）</small>') + '</div>';
+  var html = '<div class="thHead"><svg aria-hidden="true"><use href="#m-bee"/></svg>' + tr('圖卡內文', 'Card text') + (hits.length ? tr('：' + hits.length + ' 課、' + nPages + ' 頁有「' + escHTML(displayText(q)) + '」<small>點一行直接翻到那一頁</small>', ': ' + hits.length + ' lessons, ' + nPages + ' pages match “' + escHTML(displayText(q)) + '”<small>Select a result to open the page</small>') : tr('：沒有找到「' + escHTML(displayText(q)) + '」<small>（還沒有圖卡的課無法搜尋內文）</small>', ': No matches for “' + escHTML(displayText(q)) + '”<small>Lessons without cards cannot be searched</small>')) + '</div>';
   hits.slice(0, hitLimit).forEach(function(h){
     var lt = lessonTitle(h.v, h.l);
-    html += '<div class="thLesson" style="--vacc:' + VOLUME_COLORS[h.v].a + '"><div class="thTitle">第' + h.l + '課' + (lt ? '　' + escHTML(lt) : '') +
+    html += '<div class="thLesson" style="--vacc:' + VOLUME_COLORS[h.v].a + '"><div class="thTitle">' + lessonLabel(h.l) + (lt ? '　' + escHTML(lt) : '') +
       ' <span>' + escHTML(VOLUMES[h.v]) + '</span></div>';
     h.pages.slice(0, 4).forEach(function(pg){
-      html += '<button class="thPage" data-v="' + h.v + '" data-l="' + h.l + '" data-p="' + pg.p + '"><b>第' + pg.p + '頁</b><span>' +
+      html += '<button class="thPage" data-v="' + h.v + '" data-l="' + h.l + '" data-p="' + pg.p + '"><b>' + pageLabel(pg.p) + '</b><span>' +
         snippet(TEXT_INDEX[h.key][pg.p - 1], pg.i, nq.length) + '</span></button>';
     });
-    if (h.pages.length > 4) html += '<div class="thMore">另有 ' + (h.pages.length - 4) + ' 頁也有這個詞</div>';
+    if (h.pages.length > 4) html += '<div class="thMore">' + tr('另有 ' + (h.pages.length - 4) + ' 頁也有這個詞', (h.pages.length - 4) + ' more pages match') + '</div>';
     html += '</div>';
   });
-  if (hits.length > hitLimit) html += '<button class="thMoreBtn" id="thMoreBtn">再顯示更多（還有 ' + (hits.length - hitLimit) + ' 課）</button>';
+  if (hits.length > hitLimit) html += '<button class="thMoreBtn" id="thMoreBtn">' + tr('再顯示更多（還有 ' + (hits.length - hitLimit) + ' 課）', 'Show more (' + (hits.length - hitLimit) + ' lessons remaining)') + '</button>';
   box.innerHTML = html;
   var mb = document.getElementById('thMoreBtn');
   if (mb) mb.onclick = function(){ hitLimit += 20; renderTextHits(currentQ()); };
@@ -924,6 +938,18 @@ var TOUR_STEPS = [
   {el: function(){ return null; },
    title: '教學完成', text: '教學就到這裏。之後想再看一次，可以點頁尾的「使用教學」。'}
 ];
+var TOUR_EN = [
+['Welcome to Curds & Honey', 'Explore 270 lessons across 15 volumes. Open a lesson to read its cards.'],
+['Browse the catalog', 'Open a volume to see its 18 lessons, then select a lesson.'],
+['Open a volume', 'Select a volume to expand or collapse its lessons.'],
+['Choose a lesson', 'Each square is a lesson. Labels indicate missing cards or titles.'],
+['Search', 'Search volume and lesson titles or card text. Select a result to open its page.'],
+['Read a lesson', 'The volume and lesson titles appear above the cards. This example is volume 6, lesson 11.'],
+['Turn pages', 'Use the arrows or dots, arrow keys, or swipe on a phone.'],
+['Page or scroll', 'Read one page at a time or scroll through all pages.'],
+['Back to catalog', 'Return to the catalog to choose another lesson.'],
+['Tour complete', 'To see this tour again, select Guide in the footer.']
+];
 var tourStep = 0, tourOpen = false, tourOpenedVolume = false, tourFocus = null, tourLocation = null;
 function tourClearHi(){ var hs = document.querySelectorAll('.tourHi'); for (var i = 0; i < hs.length; i++) hs[i].classList.remove('tourHi'); }
 function tourShowStep(i){
@@ -941,11 +967,11 @@ function tourShowStep(i){
     el.scrollIntoView({block: 'center'});
     el.classList.add('tourHi');
   }
-  document.getElementById('tourStep').textContent = '第 ' + (i + 1) + ' 步／共 ' + TOUR_STEPS.length + ' 步';
-  document.getElementById('tourTitle').textContent = s.title;
-  document.getElementById('tourText').textContent = s.text;
+  document.getElementById('tourStep').textContent = tr('第 ' + (i + 1) + ' 步／共 ' + TOUR_STEPS.length + ' 步', 'Step ' + (i + 1) + ' of ' + TOUR_STEPS.length);
+  document.getElementById('tourTitle').textContent = lang === 'en' ? TOUR_EN[i][0] : s.title;
+  document.getElementById('tourText').textContent = lang === 'en' ? TOUR_EN[i][1] : s.text;
   document.getElementById('tourPrev').disabled = (i === 0);
-  document.getElementById('tourNext').textContent = (i === TOUR_STEPS.length - 1) ? '完成' : '下一步';
+  document.getElementById('tourNext').textContent = (i === TOUR_STEPS.length - 1) ? tr('完成', 'Finish') : tr('下一步', 'Next');
 }
 function tourStart(rewatch){
   if (!rewatch){
@@ -992,6 +1018,29 @@ document.getElementById('tourNext').onclick = function(){
   else tourShowStep(tourStep + 1);
 };
 document.getElementById('tourBtn').onclick = function(){ tourStart(true); };
+function applyLanguage(){
+  document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
+  document.title = tr('奶酪與蜂蜜｜聖經之旅福音選讀', 'Curds & Honey | Bible Journey Gospel Selections');
+  document.querySelector('.hero small').textContent = tr('福音選讀', 'Gospel Selections');
+  document.querySelector('.hero h1').innerHTML = lang === 'en' ? 'Curds &amp; Honey' : '<span class="tchar">奶</span><span class="tchar">酪</span><span class="tchar">與</span><span class="tchar">蜂</span><span class="tchar">蜜</span>';
+  document.querySelector('.hero h2').textContent = tr('聖經之旅福音選讀', 'Bible Journey Gospel Selections');
+  var note = document.querySelector('.note');
+  if (lang === 'en') note.lastChild.textContent = 'Catalog: 270 lessons in 15 volumes. Open a volume, then choose a lesson. Search titles or card text, including verses and hymns. Lessons without cards have ten placeholder pages; missing titles are marked.';
+  var search = document.getElementById('searchInput');
+  search.placeholder = tr('搜尋冊名、課名或圖卡內文，例如：召會、乳母、約三16…', 'Search volume or lesson titles and card text…');
+  search.setAttribute('aria-label', tr('搜尋目錄與圖卡內文', 'Search the catalog and card text'));
+  [['backBtn','← 回目錄','← Back to catalog'],['flipBtn','翻頁','Pages'],['scrollBtn','捲動','Scroll'],['tourBtn','使用教學','Guide'],['tourSkip','跳過','Skip'],['tourPrev','上一步','Previous'],['tourNext','下一步','Next']].forEach(function(x){ document.getElementById(x[0]).textContent = tr(x[1],x[2]); });
+  document.querySelector('.modeBar').setAttribute('aria-label', tr('圖卡呈現方式','Card display mode'));
+  document.getElementById('prevBtn').setAttribute('aria-label', tr('上一頁','Previous page'));
+  document.getElementById('nextBtn').setAttribute('aria-label', tr('下一頁','Next page'));
+  document.getElementById('langToggle').setAttribute('aria-label', tr('切換至英文介面','Switch to Chinese'));
+  document.querySelector('footer p:nth-of-type(2)').textContent = tr('奶酪與蜂蜜 · 聖經之旅福音選讀','Curds & Honey · Bible Journey Gospel Selections');
+}
+applyLanguage();
+document.getElementById('langToggle').onclick = function(){
+  try { localStorage.setItem('lang', lang === 'zh' ? 'en' : 'zh'); } catch (e) {}
+  location.reload();
+};
 window.addEventListener('load', function(){ setTimeout(function(){ tourStart(false); }, 500); });
 </script>
 </body>
