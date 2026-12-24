@@ -12,6 +12,7 @@
   .langSwitch{display:block;margin:0 16px 0 auto;min-height:44px;min-width:70px;border:1px solid #b7791f;border-radius:8px;background:#fffdf6;color:#3a2a18;cursor:pointer;font:inherit;font-weight:700}
   .langSwitch:focus-visible{outline:3px solid #84520c;outline-offset:2px}
   html[lang="en"] .hero h1{font-size:clamp(34px,8vw,64px);letter-spacing:0}
+  html[lang="en"] .hero h2{letter-spacing:.04em}
 
   :root{
     --cream:#fdf8ee; --cream2:#f7ecd4; --ink:#3a2a18; --muted:#7a6550;
@@ -32,8 +33,8 @@
   /* 團隊 logo：置中放在目錄說明卡片上方 */
   .introLogo{display:block;width:84px;height:auto;margin:6px auto 14px;filter:drop-shadow(0 3px 8px rgba(91,63,29,.18))}
   @media (max-width:420px){.introLogo{width:72px;margin:4px auto 12px}}
-  .hero small{letter-spacing:.35em;color:var(--honey);font-size:13px}
-  .heroArt{width:180px;height:86px;margin:0 auto 2px}
+  .hero small{display:block;letter-spacing:.35em;color:var(--honey);font-size:13px}
+  .heroArt{display:block;width:180px;height:86px;margin:0 auto 2px}
   .hero h1{margin:6px 0 14px;font-family:"Noto Sans TC","Noto Serif TC",serif;font-weight:900;
     font-size:clamp(46px,12vw,78px);line-height:1.15;letter-spacing:.04em}
   .hero h1 .tchar{display:inline-block;text-shadow:0 3px 0 #fff,0 6px 14px rgba(91,63,29,.18)}
@@ -397,7 +398,7 @@
     <p><button class="tourRewatch" id="tourBtn" type="button">使用教學</button></p>
     <p>奶酪與蜂蜜 · 聖經之旅福音選讀</p>
     <p>Facebook · Instagram @tc_yp · Instagram @tcyp.honeymilk</p>
-    <p class="site-version">奶酪與蜂蜜 v1.0.2（2026/12/13） · <a href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">網頁總覽</a></p>
+    <p class="site-version"><span id="siteVersion">奶酪與蜂蜜 v1.0.2（2026/12/13）</span> · <a id="hubLink" href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">網頁總覽</a></p>
   </footer>
 
   <!-- 首次造訪使用教學：底部卡片＋高亮目標，做法同原文對照聖經 -->
@@ -419,12 +420,15 @@
 var lang;
 try { lang = localStorage.getItem('lang'); } catch (e) {}
 if (lang !== 'zh' && lang !== 'zh-Hant' && lang !== 'en') {
-  var languages = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ''];
-  lang = languages.some(function(x){ return /^zh(?:-|$)/i.test(x); }) ? 'zh' : 'en';
+  /* 以系統首選語言判斷：zh-* 顯示繁中，其他語言顯示英文 */
+  var primary = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+  lang = /^zh(?:-|$)/i.test(primary) ? 'zh' : 'en';
 }
 if (lang === 'zh-Hant') lang = 'zh';
 function tr(zh, en){ return lang === 'en' ? en : zh; }
 function lessonLabel(n){ return tr('第' + n + '課', 'Lesson ' + n); }
+/* 冊名：英文介面以「Volume N · 中文副題」呈現（課名與圖卡仍為中文） */
+function volLabel(v){ var t = VOLUMES[v]; return lang === 'en' ? 'Volume ' + (v + 1) + ' · ' + t.slice(t.indexOf('　') + 1) : t; }
 function pageLabel(n){ return tr('第' + n + '頁', 'Page ' + n); }
 document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
 var VOLUMES = [
@@ -638,7 +642,7 @@ VOLUMES.forEach(function(title, vi){
   div.style.setProperty('--vacc', VOLUME_COLORS[vi].a);
   div.style.setProperty('--vlight', VOLUME_COLORS[vi].l);
   var btn = document.createElement('button');
-  btn.innerHTML = '<strong>' + title + '</strong><span>' + tr('十八課', '18 lessons') + ' <span class="chev">▾</span></span>';
+  btn.innerHTML = '<strong>' + volLabel(vi) + '</strong><span>' + tr('十八課', '18 lessons') + ' <span class="chev">▾</span></span>';
   btn.setAttribute('aria-expanded','false');
   var lessons = document.createElement('div');
   lessons.className = 'lessons';
@@ -653,7 +657,7 @@ VOLUMES.forEach(function(title, vi){
       lessonButtonHTML(b, l, '');
       if (!CARD_COUNTS[key]) b.className = 'ph';
       b.title = lessonLabel(l) + (t ? '　' + t : '') + (tag ? ' (' + (tag === '頁數未完整' ? tr(tag, 'Incomplete') : tr(tag, 'Cards pending')) + ')' : '');
-      b.dataset.search = (title + ' 第' + l + '課 ' + t).toLowerCase();
+      b.dataset.search = (title + ' 第' + l + '課 ' + t + ' volume ' + (vi + 1) + ' lesson ' + l).toLowerCase();
       b.onclick = function(){ openLesson(vi, l); };
       lessons.appendChild(b);
     })(li);
@@ -679,20 +683,20 @@ function cardHTML(v, l, p, lazy){
   if (CARD_COUNTS[key]){
     var file = (p < 10 ? '0' : '') + p + '.webp';
     var lt = lessonTitle(v, l);
-    var alt = VOLUMES[v] + ' ' + lessonLabel(l) + (lt ? ' ' + lt : '') + ' ' + pageLabel(p);
+    var alt = volLabel(v) + ' ' + lessonLabel(l) + (lt ? ' ' + lt : '') + ' ' + pageLabel(p);
     var text = TEXT_INDEX && TEXT_INDEX[key] && TEXT_INDEX[key][p-1];
     return '<img class="cardImg" src="cards/' + key + '/' + file + '" alt="' + alt + '" width="1080" height="1080" decoding="async"' + (lazy ? ' loading="lazy"' : '') + '>' +
       '<details class="cardText"><summary>' + pageLabel(p) + tr('文字版（OCR 辨識）', ' text (OCR)') + '</summary><p>' + escHTML(text || (TEXT_INDEX ? tr('本頁暫無文字。', 'No text available for this page.') : tr('文字載入中…', 'Loading text…'))) + '</p></details>';
   }
   return '<div class="big">✦</div><h3>' + pageLabel(p) + '</h3>' +
-    '<p>' + VOLUMES[v] + ' · ' + lessonLabel(l) + '<br>' + tr('圖卡待置入（Canva 順序確認後換上）', 'Cards pending confirmation of the Canva order.') + '</p>';
+    '<p>' + volLabel(v) + ' · ' + lessonLabel(l) + '<br>' + tr('圖卡待置入（Canva 順序確認後換上）', 'Cards for this lesson are coming soon.') + '</p>';
 }
 function render(){
   var total = pageCount(curV, curL);
   if (!TEXT_INDEX && CARD_COUNTS[curV + '-' + curL]) loadTextIndex().then(function(){ if (document.getElementById('lessonView').style.display === 'block') render(); }).catch(function(){ var nodes = document.querySelectorAll('.cardText p'); nodes.forEach(function(n){ n.textContent = tr('文字載入失敗，請重新開啟課程再試。', 'Could not load text. Reopen the lesson to try again.'); }); });
   if (curP > total) curP = total;
   var key = curV + '-' + curL;
-  document.getElementById('lessonVolume').textContent = VOLUMES[curV];
+  document.getElementById('lessonVolume').textContent = volLabel(curV);
   var lt = lessonTitle(curV, curL);
   document.getElementById('lessonTitle').textContent = lessonLabel(curL) + (lt ? '　' + lt : '');
   document.getElementById('lessonSub').textContent = tr('共' + (CN_PAGE[total] || total) + '頁', total + ' pages') +
@@ -863,7 +867,7 @@ function renderTextHits(q){
   hits.slice(0, hitLimit).forEach(function(h){
     var lt = lessonTitle(h.v, h.l);
     html += '<div class="thLesson" style="--vacc:' + VOLUME_COLORS[h.v].a + '"><div class="thTitle">' + lessonLabel(h.l) + (lt ? '　' + escHTML(lt) : '') +
-      ' <span>' + escHTML(VOLUMES[h.v]) + '</span></div>';
+      ' <span>' + escHTML(volLabel(h.v)) + '</span></div>';
     h.pages.slice(0, 4).forEach(function(pg){
       html += '<button class="thPage" data-v="' + h.v + '" data-l="' + h.l + '" data-p="' + pg.p + '"><b>' + pageLabel(pg.p) + '</b><span>' +
         snippet(TEXT_INDEX[h.key][pg.p - 1], pg.i, nq.length) + '</span></button>';
@@ -1034,8 +1038,15 @@ function applyLanguage(){
   document.querySelector('.modeBar').setAttribute('aria-label', tr('圖卡呈現方式','Card display mode'));
   document.getElementById('prevBtn').setAttribute('aria-label', tr('上一頁','Previous page'));
   document.getElementById('nextBtn').setAttribute('aria-label', tr('下一頁','Next page'));
-  document.getElementById('langToggle').setAttribute('aria-label', tr('切換至英文介面','Switch to Chinese'));
+  document.getElementById('langToggle').setAttribute('aria-label', tr('中 / EN：切換至英文介面','中 / EN: switch to Chinese'));
   document.querySelector('footer p:nth-of-type(2)').textContent = tr('奶酪與蜂蜜 · 聖經之旅福音選讀','Curds & Honey · Bible Journey Gospel Selections');
+  if (lang === 'en'){
+    var ver = document.getElementById('siteVersion');
+    ver.textContent = ver.textContent.replace('奶酪與蜂蜜', 'Curds & Honey').replace('（', ' (').replace('）', ')');
+    document.getElementById('hubLink').textContent = 'All sites';
+    document.querySelector('.introLogo').alt = 'TCYP Curds & Honey logo';
+    document.querySelector('meta[name="description"]').content = 'Bible Journey Gospel Selections: 15 volumes, 18 lessons each, with ten picture cards per lesson.';
+  }
 }
 applyLanguage();
 document.getElementById('langToggle').onclick = function(){

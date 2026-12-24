@@ -40,6 +40,49 @@ class SiteTests(unittest.TestCase):
             self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
             page.close()
 
+    def test_primary_system_language_decides(self):
+        for languages, expected in [(['en-US', 'zh-TW'], 'en'), (['zh-CN', 'en-US'], 'zh-Hant'), (['zh-HK'], 'zh-Hant')]:
+            page = self.browser.new_page(locale=languages[0])
+            page.add_init_script("localStorage.setItem('curdHoneyTourSeen','1');Object.defineProperty(navigator,'languages',{get:()=>%r})" % languages)
+            page.goto(self.url)
+            self.assertEqual(page.locator('html').get_attribute('lang'), expected, languages)
+            page.close()
+
+    def test_english_dynamic_text(self):
+        page = self.browser.new_page(locale='en-US', viewport={'width': 390, 'height': 844})
+        page.set_default_timeout(3000)
+        page.add_init_script("localStorage.setItem('curdHoneyTourSeen','1')")
+        page.goto(self.url)
+        footer = page.locator('footer').inner_text()
+        self.assertIn('Curds & Honey v', footer)
+        self.assertIn('Guide', footer)
+        self.assertNotRegex(footer, '[一-鿿]')
+        self.assertTrue(page.locator('.volume > button strong').first.inner_text().startswith('Volume 1 · '))
+        self.assertIn('18 lessons', page.locator('.volume > button').first.inner_text())
+        page.locator('#searchInput').fill('召會')
+        head = page.locator('#textHits .thHead').first
+        page.locator('#textHits .thPage').first.wait_for()
+        self.assertIn('lessons', head.inner_text())
+        self.assertRegex(page.locator('#textHits .thTitle span').first.inner_text(), r'^Volume \d+ · ')
+        page.locator('#searchInput').fill('volume 14 lesson 2')
+        page.wait_for_timeout(300)
+        self.assertEqual(page.locator('.lessons button:visible').count(), 1)
+        page.goto(self.url + '#v6-l11-p2')
+        self.assertTrue(page.locator('#lessonVolume').inner_text().startswith('Volume 6 · '))
+        self.assertEqual(page.locator('#lessonTitle').inner_text().split('　')[0], 'Lesson 11')
+        self.assertIn('10 pages', page.locator('#lessonSub').inner_text())
+        self.assertEqual(page.locator('#scrollBtn').inner_text(), 'Scroll')
+        self.assertIn('Page 2 text', page.locator('#cardBox summary').inner_text())
+        page.goto(self.url + '#v1-l1')
+        self.assertIn('coming soon', page.locator('#cardBox').inner_text())
+        page.locator('#backBtn').click()
+        page.locator('#tourBtn').click()
+        self.assertEqual(page.locator('#tourTitle').inner_text(), 'Welcome to Curds & Honey')
+        self.assertEqual(page.locator('#tourStep').inner_text(), 'Step 1 of 10')
+        self.assertEqual(page.locator('#tourNext').inner_text(), 'Next')
+        self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+        page.close()
+
     def test_failed_index_can_retry_and_variants_match(self):
         calls = []
         def route(r):
