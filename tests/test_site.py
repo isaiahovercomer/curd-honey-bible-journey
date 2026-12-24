@@ -83,6 +83,25 @@ class SiteTests(unittest.TestCase):
         self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
         page.close()
 
+    def test_lesson_13_6_has_ten_cards(self):
+        self.assertEqual(sorted(p.name for p in (ROOT / 'cards' / '13-6').glob('*.webp')), ['%02d.webp' % i for i in range(1, 11)])
+        for locale, sub in [('zh-TW', '共十頁'), ('en-US', '10 pages')]:
+            page = self.browser.new_page(locale=locale, viewport={'width': 390, 'height': 844})
+            page.add_init_script("localStorage.setItem('curdHoneyTourSeen','1')")
+            page.goto(self.url + '#v14-l6-p10')
+            self.assertIn('以基督為榜樣活出佳美的品行（一）', page.locator('#lessonTitle').inner_text())
+            self.assertIn(sub, page.locator('#lessonSub').inner_text())
+            self.assertEqual(page.locator('#pageNo').inner_text(), '10 / 10')
+            self.assertEqual(page.locator('#cardBox img.cardImg').get_attribute('src'), 'cards/13-6/10.webp')
+            page.wait_for_function("document.querySelector('#cardBox img.cardImg').complete && document.querySelector('#cardBox img.cardImg').naturalWidth > 0")
+            page.locator('#cardBox summary').click()
+            page.wait_for_function("!/載入中|Loading/.test(document.querySelector('#cardBox .cardText p').textContent)")
+            text = page.locator('#cardBox .cardText p').inner_text()
+            self.assertTrue(text)
+            self.assertNotIn('什麼', text)
+            self.assertLessEqual(page.evaluate('document.documentElement.scrollWidth'), 390)
+            page.close()
+
     def test_failed_index_can_retry_and_variants_match(self):
         calls = []
         def route(r):
