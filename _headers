@@ -1,9 +1,15 @@
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; frame-ancestors 'self'; object-src 'none'
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
 /index.html
-  Cache-Control: no-cache
+  Cache-Control: no-cache, must-revalidate
 /
-  Cache-Control: no-cache
+  Cache-Control: no-cache, must-revalidate
 /sw.js
-  Cache-Control: no-cache
+  Cache-Control: no-cache, must-revalidate
 /assets/*
   Cache-Control: public, max-age=86400
 /cards/*
