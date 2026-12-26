@@ -10,12 +10,16 @@
 
 <style>
   .langSwitch{display:block;margin:0 16px 0 auto;min-height:44px;min-width:70px;border:1px solid #b7791f;border-radius:8px;background:#fffdf6;color:#3a2a18;cursor:pointer;font:inherit;font-weight:700}
+  .search::placeholder{color:#68523d;opacity:1}
+  .back,.modeBar button,.tourBtns button,.tourRewatch,.thMoreBtn,#retryIndex,.thPage,.cardText summary{min-height:44px}
+  .weeklyProgress a,footer .site-version a{display:inline-block;min-height:44px;padding:10px 0}
+  .hero small,#tourCard .tourStep{color:#765016}
   .langSwitch:focus-visible{outline:3px solid #84520c;outline-offset:2px}
   html[lang="en"] .hero h1{font-size:clamp(34px,8vw,64px);letter-spacing:0}
   html[lang="en"] .hero h2{letter-spacing:.04em}
 
   :root{
-    --cream:#fdf8ee; --cream2:#f7ecd4; --ink:#3a2a18; --muted:#7a6550;
+    --cream:#fdf8ee; --cream2:#f7ecd4; --ink:#3a2a18; --muted:#68523d;
     --honey:#b7791f; --honey2:#d9a441; --line:#e8dcc2; --card:#fffdf6;
     --brown:#5b3f1d;
   }
@@ -88,7 +92,7 @@
   .lessons button strong{font-family:"Noto Sans TC",sans-serif;font-weight:900;font-size:20px;color:var(--lk-deep);letter-spacing:.06em}
   .lessons button .ltitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4;
     overflow:hidden;font-size:15px;line-height:1.5;color:#33291f;word-break:break-all;max-width:92%}
-  .lessons button .ltitle.none{color:color-mix(in srgb,var(--lk-deep) 60%,#fff);font-style:italic}
+  .lessons button .ltitle.none{color:#68523d;font-style:italic}
   .lessons button .ltag{font-size:12px;line-height:1.3;color:var(--lk-deep);background:var(--lk-tag);
     border-radius:999px;padding:1px 9px;white-space:nowrap}
   /* 還沒有圖卡的課：同色系，底色更淡、邊框改虛線 */
@@ -398,7 +402,7 @@
     <p><button class="tourRewatch" id="tourBtn" type="button">使用教學</button></p>
     <p>奶酪與蜂蜜 · 聖經之旅福音選讀</p>
     <p>Facebook · Instagram @tc_yp · Instagram @tcyp.honeymilk</p>
-    <p class="site-version"><span id="siteVersion">奶酪與蜂蜜 v1.0.2（2026/12/13）</span> · <a id="hubLink" href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">網頁總覽</a></p>
+    <p class="site-version"><span id="siteVersion">奶酪與蜂蜜 v1.0.3（2026/12/26）</span> · <a id="hubLink" href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">網頁總覽</a></p>
   </footer>
 
   <!-- 首次造訪使用教學：底部卡片＋高亮目標，做法同原文對照聖經 -->
@@ -1055,6 +1059,7 @@ document.getElementById('langToggle').onclick = function(){
   try { localStorage.setItem('lang', lang === 'zh' ? 'en' : 'zh'); } catch (e) {}
   location.reload();
 };
+window.addEventListener('load', function(){ if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(function(){}); });
 window.addEventListener('load', function(){ setTimeout(function(){ tourStart(false); }, 500); });
 </script>
 </body>
