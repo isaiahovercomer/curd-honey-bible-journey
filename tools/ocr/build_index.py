@@ -13,7 +13,7 @@ OUTPUT = ROOT / 'search-index.json'
 
 
 def display_text(text):
-    return text.replace('什麼', '甚麼').replace('借著', '藉著').replace('借着', '藉著').replace('藉着', '藉著')
+    return text.replace('什麼', '甚麼').replace('裡', '裏').replace('借著', '藉著').replace('借着', '藉著').replace('藉着', '藉著')
 
 
 def build():
