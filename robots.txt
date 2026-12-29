@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://curd-honey-bible-journey.pages.dev/sitemap.xml

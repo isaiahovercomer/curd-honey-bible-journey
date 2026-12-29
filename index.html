@@ -278,6 +278,19 @@
   @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
 </style>
+<link rel="canonical" href="https://curd-honey-bible-journey.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="奶酪與蜂蜜｜聖經之旅福音選讀">
+<meta property="og:description" content="聖經之旅福音選讀：十五冊，每冊十八課，每課十頁圖卡。">
+<meta property="og:url" content="https://curd-honey-bible-journey.pages.dev/">
+<meta property="og:image" content="https://curd-honey-bible-journey.pages.dev/assets/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="zh_TW">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="奶酪與蜂蜜｜聖經之旅福音選讀">
+<meta name="twitter:description" content="聖經之旅福音選讀：十五冊，每冊十八課，每課十頁圖卡。">
+<meta name="twitter:image" content="https://curd-honey-bible-journey.pages.dev/assets/og-image.png">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
@@ -402,8 +415,8 @@
     <p><button class="tourRewatch" id="tourBtn" type="button">使用教學</button></p>
     <p>奶酪與蜂蜜 · 聖經之旅福音選讀</p>
     <p>Facebook · Instagram @tc_yp · Instagram @tcyp.honeymilk</p>
-    <p class="site-version"><span id="siteVersion">奶酪與蜂蜜 v1.0.3（2026/12/26）</span> · <a id="hubLink" href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">網頁總覽</a></p>
-  </footer>
+    <p class="site-version"><span id="siteVersion">奶酪與蜂蜜 v1.0.4（2026/12/26）</span> · <a id="hubLink" href="https://isaiah-hub.pages.dev/" style="color:inherit;text-decoration:underline">網頁總覽</a></p>
+   <a id="helpPageLink" class="gem39-help-link" href="help.html">使用說明</a> </footer>
 
   <!-- 首次造訪使用教學：底部卡片＋高亮目標，做法同原文對照聖經 -->
   <div id="tourOverlay" aria-hidden="true"></div>
@@ -1050,6 +1063,7 @@ function applyLanguage(){
     var ver = document.getElementById('siteVersion');
     ver.textContent = ver.textContent.replace('奶酪與蜂蜜', 'Curds & Honey').replace('（', ' (').replace('）', ')');
     document.getElementById('hubLink').textContent = 'All sites';
+    var hp = document.getElementById('helpPageLink'); if (hp) hp.textContent = 'Help';
     document.querySelector('.introLogo').alt = 'TCYP Curds & Honey logo';
     document.querySelector('meta[name="description"]').content = 'Bible Journey Gospel Selections: 15 volumes, 18 lessons each, with ten picture cards per lesson.';
   }

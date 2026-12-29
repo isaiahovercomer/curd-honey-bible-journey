@@ -1,6 +1,6 @@
 /* Cache only the shell eagerly; cards are saved as they are viewed.
    search-index.json is left to the browser HTTP cache so updates and the page's own no-cache fetch behave as before. */
-const CACHE = 'curd-honey-v1.0.3';
+const CACHE = 'curd-honey-v1.0.4';
 const SHELL = ['./', './index.html', './assets/logo.png'];
 
 self.addEventListener('install', event => {
@@ -20,7 +20,7 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
     event.respondWith(fetch(request, {cache: 'no-cache'}).then(response => {
-      if (response.status === 200) {
+      if (response.status === 200 && (url.pathname === '/' || url.pathname.endsWith('/index.html'))) {
         const copy = response.clone();
         event.waitUntil(caches.open(CACHE).then(cache => cache.put('./index.html', copy)));
       }
