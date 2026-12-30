@@ -1,6 +1,6 @@
 /* Cache only the shell eagerly; cards are saved as they are viewed.
    search-index.json is left to the browser HTTP cache so updates and the page's own no-cache fetch behave as before. */
-const CACHE = 'curd-honey-v1.0.4';
+const CACHE = 'curd-honey-v1.0.5';
 const SHELL = ['./', './index.html', './assets/logo.png'];
 
 self.addEventListener('install', event => {
